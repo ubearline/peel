@@ -39,11 +39,14 @@ def draw_icon(size):
               outline=(255, 255, 255, 255), width=max(1, int(s * 0.03)))
     return img
 
+from pathlib import Path
+
+out_dir = Path(__file__).resolve().parent
 sizes = [256, 128, 64, 48, 32, 16]
 imgs = [draw_icon(sz) for sz in sizes]
-imgs[0].save("/home/agentuser/project/peel/assets/peel.ico",
+imgs[0].save(out_dir / "peel.ico",
              format="ICO", sizes=[(sz, sz) for sz in sizes], append_images=imgs[1:])
-print("saved peel.ico")
+print("saved", out_dir / "peel.ico")
 # also a png preview
-imgs[0].save("/home/agentuser/project/peel/assets/peel.png")
-print("saved peel.png")
+imgs[0].save(out_dir / "peel.png")
+print("saved", out_dir / "peel.png")
