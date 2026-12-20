@@ -1,0 +1,88 @@
+# yaml-language-server: $schema=https://taskfile.dev/schema.json
+# https://taskfile.dev —— 全部命令用 task --list 查看
+
+version: '3'
+
+vars:
+  # 安装包版本号：CI 由 git tag 注入；本地验证可 task installer VERSION=0.2.4
+  VERSION: '0.0.0-dev'
+  # 交叉编译产物路径（installer.nsi 里写死的是这个目录）
+  CROSS_TARGET: x86_64-pc-windows-gnu
+  # makensis 默认走 PATH；不在 PATH 就显式指定，例：
+  # task installer MAKENSIS="C:\Program Files (x86)\NSIS\makensis.exe"
+  MAKENSIS: makensis
+
+tasks:
+  default:
+    desc: 列出全部任务
+    silent: true
+    cmds:
+      - task --list
+
+  check:
+    desc: cargo check 编译检查（不产出二进制）
+    cmds:
+      - cargo check
+
+  fmt:
+    desc: rustfmt 格式化源码
+    cmds:
+      - cargo fmt
+
+  fmt:check:
+    desc: 只检查格式差异，不改文件
+    cmds:
+      - cargo fmt --check
+
+  clippy:
+    desc: clippy 静态检查（含测试代码）
+    cmds:
+      - cargo clippy --all-targets
+
+  test:
+    desc: 跑单元测试（src/main.rs 内嵌测试：git 仓库判定、压缩包类型识别、密码字典）
+    cmds:
+      - cargo test
+
+  build:
+    desc: 本机 release 构建 → target/release/peel{{exeExt}}
+    cmds:
+      - cargo build --release
+
+  build:win:
+    desc: 交叉编译 Win64 → target/{{.CROSS_TARGET}}/release/peel.exe（需 g++-mingw-w64-x86-64，unrar 是 C++）
+    cmds:
+      - cargo build --release --target {{.CROSS_TARGET}}
+
+  run:
+    desc: 直接跑源码，例：task run -- foo.zip
+    cmds:
+      - cargo run --release -- {{.CLI_ARGS}}
+
+  installer:
+    desc: 本机打包 peel-setup.exe（先 release 构建，需已装 NSIS）
+    deps: [build]
+    platforms: [windows]
+    preconditions:
+      - sh: command -v "{{.MAKENSIS}}" >/dev/null 2>&1 || test -f "{{.MAKENSIS}}"
+        msg: 找不到 makensis：安装 NSIS（winget install --id NSIS.NSIS -e --source winget）后新开终端，或用 task installer MAKENSIS="C:\Program Files (x86)\NSIS\makensis.exe"
+    cmds:
+      # NSIS 的 File 只认反斜杠路径，这里用单引号保住反斜杠（sh 不会转义）
+      - '"{{.MAKENSIS}}" -DVERSION={{.VERSION}} -DEXE=''target\release\peel{{exeExt}}'' installer.nsi'
+
+  installer:cross:
+    desc: Linux 上交叉编译 Win64 + NSIS 打包（需 g++-mingw-w64-x86-64）
+    deps: [build:win]
+    platforms: [linux, darwin]
+    cmds:
+      - makensis -DVERSION={{.VERSION}} -DEXE=target/{{.CROSS_TARGET}}/release/peel.exe installer.nsi
+
+  icon:
+    desc: 重绘 assets/peel.ico 与 peel.png（uv 临时装 Pillow，不依赖系统 python）
+    cmds:
+      - uv run --with pillow python assets/gen_icon.py
+
+  clean:
+    desc: 清理 target/
+    cmds:
+      - cargo clean

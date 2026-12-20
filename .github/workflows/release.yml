@@ -8,31 +8,34 @@ permissions:
   contents: write
 
 jobs:
+  # Native MSVC build: peel links the official unrar C++ sources for RAR support,
+  # so we build with the toolchain those sources are made for. NSIS is installed
+  # explicitly (choco) instead of relying on whatever the runner image ships.
   build:
-    runs-on: ubuntu-latest
+    runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
 
       - name: Extract version from tag
         id: ver
-        run: echo "version=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
+        shell: pwsh
+        run: '"version=$($env:GITHUB_REF_NAME -replace "^v","")" >> $env:GITHUB_OUTPUT'
 
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@stable
-        with:
-          targets: x86_64-pc-windows-gnu
 
-      - name: Install NSIS + mingw
-        run: sudo apt-get update && sudo apt-get install -y nsis gcc-mingw-w64-x86-64
+      - name: Install NSIS
+        run: choco install nsis -y --no-progress
 
       - name: Build peel.exe
-        run: cargo build --release --target x86_64-pc-windows-gnu
+        run: cargo build --release
 
       - name: Build installer
-        run: makensis -DVERSION=${{ steps.ver.outputs.version }} installer.nsi
+        run: makensis -DVERSION=${{ steps.ver.outputs.version }} -DEXE=target\release\peel.exe installer.nsi
 
       - name: Rename artifact with version
-        run: cp peel-setup.exe "peel-setup-${{ steps.ver.outputs.version }}.exe"
+        shell: pwsh
+        run: Copy-Item peel-setup.exe "peel-setup-${{ steps.ver.outputs.version }}.exe"
 
       - name: Upload to release
         uses: softprops/action-gh-release@v2

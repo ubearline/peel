@@ -16,6 +16,7 @@ encoding_rs = "0.8"
 rpassword = "7"
 indicatif = "0.17"
 clap = { version = "4", features = ["derive"] }
+unrar = "0.5.8"
 
 [build-dependencies]
 winresource = "0.1"

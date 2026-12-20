@@ -6,6 +6,11 @@ Unicode true
 !ifndef VERSION
   !define VERSION "0.0.0-dev"
 !endif
+; EXE is the built binary to pack. Default targets the native Windows build;
+; cross builds pass -DEXE=target\x86_64-pc-windows-gnu\release\peel.exe
+!ifndef EXE
+  !define EXE "target\release\peel.exe"
+!endif
 !define UNINST_KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\peel"
 
 !include "MUI2.nsh"
@@ -50,7 +55,7 @@ FunctionEnd
 !insertmacro MUI_LANGUAGE "SimpChinese"
 
 ; Register right-click entries under HKCU\Software\Classes (merged into HKCR view).
-; Files: .zip / .7z get "解压到同名文件夹".
+; Files: .zip / .7z / .rar get "解压到同名文件夹".
 ; Folders get "压缩到同名zip" (recursive, never overwrites).
 !macro REG_PEEL
   WriteRegStr HKCU "Software\Classes\SystemFileAssociations\.zip\shell\peel-extract" "MUIVerb" "解压到同名文件夹"
@@ -59,6 +64,9 @@ FunctionEnd
   WriteRegStr HKCU "Software\Classes\SystemFileAssociations\.7z\shell\peel-extract" "MUIVerb" "解压到同名文件夹"
   WriteRegStr HKCU "Software\Classes\SystemFileAssociations\.7z\shell\peel-extract" "Icon" "$INSTDIR\peel.exe"
   WriteRegStr HKCU "Software\Classes\SystemFileAssociations\.7z\shell\peel-extract\command" "" '"$INSTDIR\peel.exe" x "%1"'
+  WriteRegStr HKCU "Software\Classes\SystemFileAssociations\.rar\shell\peel-extract" "MUIVerb" "解压到同名文件夹"
+  WriteRegStr HKCU "Software\Classes\SystemFileAssociations\.rar\shell\peel-extract" "Icon" "$INSTDIR\peel.exe"
+  WriteRegStr HKCU "Software\Classes\SystemFileAssociations\.rar\shell\peel-extract\command" "" '"$INSTDIR\peel.exe" x "%1"'
   WriteRegStr HKCU "Software\Classes\Directory\shell\peel-zip" "MUIVerb" "压缩到同名zip"
   WriteRegStr HKCU "Software\Classes\Directory\shell\peel-zip" "Icon" "$INSTDIR\peel.exe"
   WriteRegStr HKCU "Software\Classes\Directory\shell\peel-zip\command" "" '"$INSTDIR\peel.exe" c "%1" -f zip'
@@ -69,17 +77,20 @@ FunctionEnd
   DeleteRegKey HKCU "Software\Classes\SystemFileAssociations\.zip\shell\peel-here"
   DeleteRegKey HKCU "Software\Classes\SystemFileAssociations\.7z\shell\peel-extract"
   DeleteRegKey HKCU "Software\Classes\SystemFileAssociations\.7z\shell\peel-here"
+  DeleteRegKey HKCU "Software\Classes\SystemFileAssociations\.rar\shell\peel-extract"
+  DeleteRegKey HKCU "Software\Classes\SystemFileAssociations\.rar\shell\peel-here"
   DeleteRegKey HKCU "Software\Classes\Directory\shell\peel-zip"
   ; cleanup from older versions
   DeleteRegKey HKCU "Software\Classes\SystemFileAssociations\.zip\shell\peel"
   DeleteRegKey HKCU "Software\Classes\SystemFileAssociations\.7z\shell\peel"
+  DeleteRegKey HKCU "Software\Classes\SystemFileAssociations\.rar\shell\peel"
   DeleteRegKey HKCU "Software\Classes\Directory\shell\peel"
   DeleteRegKey HKCU "Software\Classes\*\shell\peel"
 !macroend
 
 Section "Install"
   SetOutPath $INSTDIR
-  File "target\x86_64-pc-windows-gnu\release\peel.exe"
+  File "${EXE}"
   ; Idempotent install: wipe every key any historical version may have written,
   ; then write the current set. Overwriting an old install can never leave ghosts.
   !insertmacro UNREG_PEEL
