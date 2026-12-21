@@ -2,3 +2,6 @@
 *.exe
 idea.md
 .workbuddy-ai/
+
+# DevBoard 本地配置
+.devboard/
