@@ -83,8 +83,9 @@ makensis -DVERSION=0.0.0-dev -DEXE=target/x86_64-pc-windows-gnu/release/peel.exe
 
 ## 发布
 
-CI（GitHub Actions，`windows-latest`）由 tag 触发：`git tag v0.x.y && git push origin v0.x.y`，
-自动构建 Win64 安装包并挂到 Release。安装包版本由 tag 经 `-DVERSION` 注入 NSIS，
+CI（GitHub Actions，`windows-latest`）由 tag 触发，tag 名以 `v` 开头或以数字开头均可：
+`git tag v0.3.0` 或 `git tag 0.3.0`，然后 `git push origin <tag>`。
+自动构建 Win64 安装包并挂到 Release。安装包版本由 tag 经 `-DVERSION` 注入 NSIS（前缀 `v` 会被去掉），
 Cargo.toml 的版本号仅是开发字段（`x.y.z-dev`），与 tag 无约束，发版无需 bump。
 
 ## 开发

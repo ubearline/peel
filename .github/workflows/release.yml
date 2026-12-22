@@ -2,7 +2,10 @@ name: release
 
 on:
   push:
-    tags: ["v*"]
+    # Two accepted tag conventions: "v0.3.0" (historical) and bare "0.3.0".
+    # Anything starting with a digit counts as a release tag; the leading "v" is
+    # stripped when deriving the version, so both forms yield the same number.
+    tags: ["v*", "[0-9]*"]
 
 permissions:
   contents: write
