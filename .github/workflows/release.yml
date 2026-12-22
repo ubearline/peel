@@ -12,8 +12,7 @@ permissions:
 
 jobs:
   # Native MSVC build: peel links the official unrar C++ sources for RAR support,
-  # so we build with the toolchain those sources are made for. NSIS is installed
-  # explicitly (choco) instead of relying on whatever the runner image ships.
+  # so we build with the toolchain those sources are made for.
   build:
     runs-on: windows-latest
     steps:
@@ -31,14 +30,31 @@ jobs:
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@stable
 
-      - name: Install NSIS
-        run: choco install nsis -y --no-progress
-
       - name: Build peel.exe
         run: cargo build --release
 
+      # windows-latest ships NSIS under Program Files (x86), but a step's PATH is
+      # captured when the job starts, so anything installed later (choco, or the
+      # NSIS installer itself) never shows up on PATH. Resolve makensis by path
+      # instead of trusting PATH, and only fall back to choco if it is missing.
       - name: Build installer
-        run: makensis -DVERSION=${{ steps.ver.outputs.version }} -DEXE=target\release\peel.exe installer.nsi
+        shell: pwsh
+        run: |
+          $makensis = @(
+            "${env:ProgramFiles(x86)}\NSIS\makensis.exe",
+            "$env:ProgramFiles\NSIS\makensis.exe"
+          ) | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
+          if (-not $makensis) {
+            choco install nsis -y --no-progress
+            $makensis = "${env:ProgramFiles(x86)}\NSIS\makensis.exe"
+            if (-not (Test-Path -LiteralPath $makensis)) { throw 'makensis 未找到：镜像未预装且 choco 安装未生效' }
+          }
+          Write-Host "using $makensis"
+          # Defines must stay quoted: an unquoted -DVERSION=0.3.2 is split by the
+          # PowerShell tokenizer into "-DVERSION=0" and ".3.2", which makensis then
+          # treats as a script name ("Can't open script .3.2").
+          & $makensis "-DVERSION=${{ steps.ver.outputs.version }}" "-DEXE=target\release\peel.exe" installer.nsi
+          exit $LASTEXITCODE
 
       - name: Rename artifact with version
         shell: pwsh
