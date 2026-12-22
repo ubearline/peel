@@ -22,7 +22,11 @@ jobs:
       - name: Extract version from tag
         id: ver
         shell: pwsh
-        run: '"version=$($env:GITHUB_REF_NAME -replace "^v","")" >> $env:GITHUB_OUTPUT'
+        # 单引号内的正则，避免 "..$(.. "...").." 的嵌套双引号被 PowerShell 词法拆断；
+        # Out-File -Encoding utf8 保证 GITHUB_OUTPUT 不是 UTF-16。
+        run: |
+          $version = $env:GITHUB_REF_NAME -replace '^v',''
+          "version=$version" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
 
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@stable
